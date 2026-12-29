@@ -74,8 +74,8 @@
 </template>
 
 <script lang="ts">
-import { type CSSProperties, computed, defineComponent, provide, ref, unref, watch } from 'vue';
-import { isNil } from 'lodash-es';
+import { type CSSProperties, computed, defineComponent, onBeforeUnmount, provide, ref, unref, watch } from 'vue';
+import { isEqual, isNil } from 'lodash-es';
 import { useTheme } from '../_theme/useTheme';
 import { type UseArrayModelReturn, useArrayModel, useNormalModel } from '../_util/use/useModel';
 import { CHANGE_EVENT, UPDATE_MODEL_EVENT } from '../_util/constants';
@@ -112,6 +112,24 @@ export default defineComponent({
         const triggerWidth = ref(0);
 
         const filterText = ref('');
+
+        // 等下拉收起动画结束再清筛选文字，避免面板消失前闪回全量选项。
+        // 选中选项、选中值被外部改变都走这里；用户重新输入时作废
+        let clearFilterTextTimer: ReturnType<typeof setTimeout> | null = null;
+        const clearFilterTextLater = () => {
+            if (clearFilterTextTimer) {
+                clearTimeout(clearFilterTextTimer);
+            }
+            clearFilterTextTimer = setTimeout(() => {
+                clearFilterTextTimer = null;
+                filterText.value = '';
+            }, 400);
+        };
+        onBeforeUnmount(() => {
+            if (clearFilterTextTimer) {
+                clearTimeout(clearFilterTextTimer);
+            }
+        });
 
         const cacheOptions = ref([]);
 
@@ -233,9 +251,7 @@ export default defineComponent({
                 }
             } else {
                 // 体验更好
-                setTimeout(() => {
-                    filterText.value = '';
-                }, 400);
+                clearFilterTextLater();
                 isOpenedRef.value = false;
             }
             if (props.filterable && props.tag) {
@@ -314,12 +330,31 @@ export default defineComponent({
             validate('blur');
         };
 
+        // 选中值变了（外部改 v-model、联动回填、keep-alive 页签切换会话复用组件等），
+        // SelectTrigger 会清掉搜索框里的文字，这里的 filterText 必须跟着清。
+        // 否则下拉还在按旧文字过滤而搜索框是空的，之后失焦也清不掉（trigger 只在自己还有文字时才通知）。
+        // 只比较 value：remote / 异步选项场景下，结果回来会补全已选项的 label，不能因此清掉用户正在输入的文字。
+        watch(selectedOptionsRef, (val, oldVal) => {
+            if (!filterText.value) {
+                return;
+            }
+            const getValues = (options: SelectOption[]) => (options || []).map((option) => option.value);
+            if (!isEqual(getValues(val), getValues(oldVal))) {
+                clearFilterTextLater();
+            }
+        });
+
         const handleFilterTextChange = (
             val: string,
             extraInfo?: {
                 isClear: boolean;
             },
         ) => {
+            // 用户又在输入，之前排队的清空作废
+            if (val && clearFilterTextTimer) {
+                clearTimeout(clearFilterTextTimer);
+                clearFilterTextTimer = null;
+            }
             filterText.value = val;
             emit('filter', val);
             // blur 自动清的 inputText 不触发 search
