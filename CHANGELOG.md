@@ -1,3 +1,13 @@
+## [0.8.90](https://github.com/WeBankFinTech/fes-design/compare/v0.8.89...v0.8.90) (2026-12-29)
+
+
+### Bug Fixes
+
+* **select:** handle boolean option values ([#1047](https://github.com/WeBankFinTech/fes-design/issues/1047)) ([6e80739](https://github.com/WeBankFinTech/fes-design/commit/6e807394386300234a3a075b69183c2063ab823f)), closes [#1046](https://github.com/WeBankFinTech/fes-design/issues/1046)
+* 修复 select filter 清理问题 ([#1049](https://github.com/WeBankFinTech/fes-design/issues/1049)) ([0998e4b](https://github.com/WeBankFinTech/fes-design/commit/0998e4b318f649ce1d92f36b679816bc8c016a7c))
+
+
+
 ## [0.8.89](https://github.com/WeBankFinTech/fes-design/compare/v0.8.88...v0.8.89) (2026-10-22)
 
 
