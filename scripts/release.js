@@ -77,7 +77,9 @@ async function publish(version) {
         );
         console.log(chalk.green(`Successfully published ${version}`));
     } catch (e) {
-        if (e.stderr.match(/previously published/)) {
+        // stdio: 'inherit' 下 execa 不会填充 e.stderr，需兼容 undefined
+        const output = `${e.stderr || ''}\n${e.stdout || ''}\n${e.message || ''}`;
+        if (output.match(/previously published/)) {
             console.log(chalk.red(`Skipping already published`));
         } else {
             throw e;
